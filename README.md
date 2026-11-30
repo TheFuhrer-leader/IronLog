@@ -1,16 +1,39 @@
-# React + Vite
+# IronLog
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+IronLog is a workout tracking application that allows users to record workouts and track their fitness progress.
 
-Currently, two official plugins are available:
+## Features
+- Register and log in
+- Add, edit, and delete workouts
+- Create and manage exercises
+- Record sets, reps, and weights
+- View workout statistics
+- Track weekly workout activity
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Technologies
+- React
+- JavaScript
+- CSS
+- Vite
+- Supabase
+- Recharts
 
-## React Compiler
+## Live Website
+https://iron-log-lyart.vercel.app/
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## GitHub Repository
+https://github.com/TheFuhrer-leader/IronLog
 
-## Expanding the ESLint configuration
+## Run Locally
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+1. Clone the repository.
+2. Run `npm install`.
+3. Create a `.env` file in the project folder.
+4. Add your Supabase credentials:
+
+```env
+VITE_SUPABASE_URL=your_supabase_url
+VITE_SUPABASE_ANON_KEY=your_supabase_publishable_key
+```
+
+5. Run `npm run dev`.
