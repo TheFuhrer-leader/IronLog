@@ -1,0 +1,263 @@
+
+.details-page {
+  min-height: 100vh;
+  padding: 32px;
+  color: #f2f0eb;
+  background: #0b0b0b;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Page heading */
+.details-heading {
+  width: 100%;
+  max-width: 650px;
+  margin-bottom: 28px;
+  text-align: center;
+}
+
+.details-heading h1 {
+  margin-bottom: 8px;
+  font-size: 28px;
+  color: #f2f0eb;
+}
+
+.details-heading p {
+  color: #999388;
+}
+
+/* Workout entry form */
+.details-form {
+  width: 100%;
+  max-width: 650px;
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: #141414;
+  border: 1px solid #393020;
+  border-radius: 12px;
+}
+
+.details-form h2 {
+  margin-bottom: 8px;
+  font-size: 19px;
+  color: #e5c477;
+}
+
+.details-form label {
+  margin-top: 8px;
+  color: #d8d2c5;
+  font-size: 14px;
+}
+
+.details-form input,
+.details-form select,
+.details-form textarea {
+  width: 100%;
+  padding: 12px;
+  color: #f2f0eb;
+  background: #0b0b0b;
+  border: 1px solid #49402c;
+  border-radius: 7px;
+  font: inherit;
+  box-sizing: border-box;
+}
+
+.details-form input:focus,
+.details-form select:focus,
+.details-form textarea:focus {
+  outline: none;
+  border-color: #c9a44c;
+  box-shadow: 0 0 0 2px rgba(201, 164, 76, 0.12);
+}
+
+.details-form input::placeholder,
+.details-form textarea::placeholder {
+  color: #777168;
+}
+
+.details-form select option {
+  background: #141414;
+  color: #f2f0eb;
+}
+
+/* Sets, reps, and weight fields */
+.details-input-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+
+.details-input-grid div {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Submit button */
+.details-form button[type="submit"] {
+  margin-top: 12px;
+  padding: 13px;
+  color: #111111;
+  background: #c9a44c;
+  border: 1px solid #d0ad5c;
+  border-radius: 7px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.details-form button[type="submit"]:hover {
+  background: #e5c477;
+}
+
+.details-form button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.details-message {
+  color: #e5c477;
+  font-size: 14px;
+}
+
+/* Recorded entries */
+.entries-section {
+  width: 100%;
+  max-width: 650px;
+  margin: 35px auto 0;
+}
+
+.entries-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 18px;
+}
+
+.entries-heading h2 {
+  font-size: 21px;
+  color: #f2f0eb;
+}
+
+.entries-heading span {
+  color: #999388;
+  font-size: 13px;
+}
+
+.entries-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.entry-card {
+  padding: 20px;
+  background: #141414;
+  border: 1px solid #393020;
+  border-radius: 12px;
+  transition: border-color 0.2s ease;
+}
+
+.entry-card:hover {
+  border-color: #a98942;
+}
+
+.entry-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.entry-card-header h3 {
+  font-size: 17px;
+  color: #f2f0eb;
+}
+
+.entry-card-header span {
+  display: block;
+  margin-top: 5px;
+  color: #999388;
+  font-size: 13px;
+}
+
+/* Delete entry */
+.entry-delete-button {
+  padding: 6px 12px;
+  color: #e6a2a2;
+  background: #382323;
+  border: 1px solid #654040;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.entry-delete-button:hover {
+  background: #4a2929;
+}
+
+/* Recorded workout statistics */
+.entry-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.entry-stats span {
+  padding: 6px 10px;
+  color: #e5c477;
+  background: #302719;
+  border: 1px solid #62502d;
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.entry-notes {
+  margin-top: 14px;
+  color: #c7c1b5;
+  font-size: 14px;
+}
+
+/* Empty state */
+.empty-entries {
+  padding: 25px;
+  text-align: center;
+  color: #999388;
+  background: #141414;
+  border: 1px solid #393020;
+  border-radius: 12px;
+}
+
+/* Mobile layout */
+@media (max-width: 600px) {
+  .details-page {
+    padding: 20px 14px;
+  }
+
+  .details-form {
+    padding: 20px;
+  }
+
+  .details-input-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .entry-card-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+.details-page button:focus,
+.details-page button:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.details-page button:focus-visible {
+  outline: 2px solid #c9a44c;
+  outline-offset: 3px;
+}

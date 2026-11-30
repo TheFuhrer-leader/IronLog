@@ -1,0 +1,266 @@
+
+.workouts-page {
+  min-height: 100vh;
+  padding: 32px;
+  color: #f2f0eb;
+  background: #0b0b0b;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Page heading */
+.workouts-heading {
+  width: 100%;
+  max-width: 650px;
+  margin-bottom: 28px;
+  text-align: center;
+}
+
+.workouts-heading h1 {
+  margin-bottom: 8px;
+  font-size: 28px;
+  color: #f2f0eb;
+}
+
+.workouts-heading p {
+  color: #999388;
+}
+
+/* Workout form */
+.workout-form {
+  width: 100%;
+  max-width: 650px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 28px;
+  background: #141414;
+  border: 1px solid #393020;
+  border-radius: 12px;
+}
+
+.workout-form label {
+  margin-top: 8px;
+  color: #d8d2c5;
+  font-size: 14px;
+}
+
+.workout-form input,
+.workout-form select,
+.workout-form textarea {
+  width: 100%;
+  padding: 12px;
+  color: #f2f0eb;
+  background: #0b0b0b;
+  border: 1px solid #49402c;
+  border-radius: 7px;
+  font: inherit;
+}
+
+.workout-form input:focus,
+.workout-form select:focus,
+.workout-form textarea:focus {
+  outline: none;
+  border-color: #c9a44c;
+  box-shadow: 0 0 0 2px rgba(201, 164, 76, 0.12);
+}
+
+.workout-form input::placeholder,
+.workout-form textarea::placeholder {
+  color: #777168;
+}
+
+.workout-form button {
+  margin-top: 12px;
+  padding: 13px;
+  color: #111111;
+  background: #c9a44c;
+  border: 1px solid #d0ad5c;
+  border-radius: 7px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.workout-form button:hover {
+  background: #e5c477;
+}
+
+.workout-form button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.workout-message {
+  color: #e5c477;
+  font-size: 14px;
+}
+
+/* Workout history */
+.workout-history {
+  width: 100%;
+  max-width: 650px;
+  margin: 35px auto 0;
+}
+
+.history-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 18px;
+}
+
+.history-heading h2 {
+  font-size: 21px;
+  color: #f2f0eb;
+}
+
+.history-heading span {
+  color: #999388;
+  font-size: 13px;
+}
+
+.workout-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.workout-card {
+  width: 100%;
+  padding: 20px;
+  background: #141414;
+  border: 1px solid #393020;
+  border-radius: 12px;
+  box-sizing: border-box;
+  transition: border-color 0.2s ease;
+}
+
+.workout-card:hover {
+  border-color: #a98942;
+}
+
+.workout-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.workout-card-header h3 {
+  color: #f2f0eb;
+  font-size: 17px;
+}
+
+.workout-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.muscle-tag {
+  padding: 5px 10px;
+  color: #e5c477;
+  background: #302719;
+  border: 1px solid #62502d;
+  border-radius: 20px;
+  font-size: 12px;
+}
+
+.edit-button {
+  padding: 6px 12px;
+  color: #e5c477;
+  background: #302719;
+  border: 1px solid #62502d;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.edit-button:hover {
+  background: #44351e;
+}
+
+.workout-details {
+  display: flex;
+  gap: 20px;
+  color: #aaa69d;
+  font-size: 13px;
+}
+
+.workout-notes {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #393020;
+  color: #c7c1b5;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.empty-history {
+  padding: 25px;
+  text-align: center;
+  color: #999388;
+  background: #141414;
+  border: 1px solid #393020;
+  border-radius: 12px;
+}
+
+/* Mobile layout */
+@media (max-width: 600px) {
+  .workouts-page {
+    padding: 20px 14px;
+  }
+
+  .workout-form {
+    padding: 20px;
+  }
+
+  .workout-card-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .workout-details {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+}
+
+/* Delete button */
+.delete-button {
+  padding: 6px 12px;
+  color: #e6a2a2;
+  background: #382323;
+  border: 1px solid #654040;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.delete-button:hover {
+  background: #4a2929;
+}
+
+/* Return button */
+.back-button {
+  width: 100%;
+  max-width: 650px;
+  margin: 0 auto 20px;
+  padding: 10px 14px;
+  color: #e5c477;
+  background: #141414;
+  border: 1px solid #49402c;
+  border-radius: 8px;
+  text-align: left;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.back-button:hover {
+  background: #302719;
+}

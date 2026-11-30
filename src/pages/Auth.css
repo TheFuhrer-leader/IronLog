@@ -1,0 +1,135 @@
+
+.auth-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: #0b0b0b;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 40px;
+  background: #141414;
+  border: 1px solid #393020;
+  border-radius: 14px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+}
+
+.auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #c9a44c;
+  font-size: 22px;
+  font-weight: 700;
+  margin-bottom: 36px;
+}
+
+.auth-card h1 {
+  color: #f2f0eb;
+  font-size: 28px;
+  margin: 0 0 8px;
+}
+
+.auth-subtitle {
+  color: #999388;
+  margin-bottom: 28px;
+  line-height: 1.5;
+}
+
+.auth-card form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.auth-card label {
+  color: #d8d2c5;
+  font-size: 14px;
+  margin-top: 8px;
+}
+
+.auth-card input {
+  width: 100%;
+  padding: 13px;
+  color: #f2f0eb;
+  background: #0b0b0b;
+  border: 1px solid #49402c;
+  border-radius: 7px;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.auth-card input::placeholder {
+  color: #777168;
+}
+
+.auth-card input:focus {
+  border-color: #c9a44c;
+  box-shadow: 0 0 0 2px rgba(201, 164, 76, 0.12);
+}
+
+.auth-card form > button {
+  margin-top: 14px;
+  padding: 13px;
+  color: #111111;
+  background: #c9a44c;
+  border: 1px solid #d0ad5c;
+  border-radius: 7px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.auth-card form > button:hover {
+  background: #e5c477;
+}
+
+.auth-card form > button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.auth-error {
+  color: #ff8585;
+  font-size: 14px;
+}
+
+.auth-switch {
+  margin-top: 24px;
+  color: #999388;
+  text-align: center;
+  font-size: 14px;
+}
+
+.auth-switch button {
+  color: #e5c477;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.auth-switch button:hover {
+  color: #ffffff;
+}
+
+.auth-success {
+  color: #e5c477;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* Mobile layout */
+@media (max-width: 480px) {
+  .auth-page {
+    padding: 16px;
+  }
+
+  .auth-card {
+    padding: 28px 22px;
+  }
+}
