@@ -1,6 +1,10 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
+import {
+  getLocalExercises,
+  saveLocalExercises,
+} from "../lib/offlineStorage";
 import "./Exercises.css";
 
 function Exercises({ user, onNavigate }) {
@@ -16,21 +20,46 @@ function Exercises({ user, onNavigate }) {
   const [filterGroup, setFilterGroup] = useState("All");
 
   async function fetchExercises() {
+  try {
+    // Load locally saved exercises first
+    const localExercises = await getLocalExercises();
+    setExercises(localExercises);
+
+    // If offline, use the local copy
+    if (!navigator.onLine) {
+      setMessage("Offline mode: showing saved exercises.");
+      return;
+    }
+
+    // Retrieve fresh exercises from Supabase
     const { data, error } = await supabase
       .from("exercises")
       .select("*")
       .order("name", { ascending: true });
 
     if (error) {
-      setMessage("Error loading exercises: " + error.message);
+      setMessage("Connection unavailable. Showing saved exercises.");
       return;
     }
 
-    setExercises(data || []);
-  }
+    const freshExercises = data || [];
 
-  useEffect(() => {
-    fetchExercises();
+    // Update local storage
+    await saveLocalExercises(freshExercises);
+    setExercises(freshExercises);
+    setMessage("");
+  } catch (error) {
+    console.error("Exercise loading failed:", error);
+    setMessage("Unable to load exercises. Showing saved information.");
+  }
+}
+
+    useEffect(() => {
+    async function loadExercises() {
+      await fetchExercises();
+    }
+
+    loadExercises();
   }, []);
 
   function resetForm() {

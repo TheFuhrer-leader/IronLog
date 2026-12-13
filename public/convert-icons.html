@@ -1,0 +1,41 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>IronLog Icon Converter</title>
+</head>
+<body>
+  <h2>IronLog PWA Icon Converter</h2>
+  <p>Click each button to download the corresponding PNG icon.</p>
+
+  <button onclick="downloadIcon(192)">Download 192x192 Icon</button>
+  <button onclick="downloadIcon(512)">Download 512x512 Icon</button>
+
+  <script>
+    function downloadIcon(size) {
+      const img = new Image();
+
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, size, size);
+
+        const link = document.createElement('a');
+        link.download = `pwa-${size}x${size}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      };
+
+      img.onerror = () => {
+        alert('Could not load ironlog-icon.svg. Check that it is in the public folder.');
+      };
+
+      img.src = '/ironlog-icon.svg';
+    }
+  </script>
+</body>
+</html>

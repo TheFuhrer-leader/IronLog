@@ -65,7 +65,7 @@ if (currentPage === "details") {
   );
 }
 if (currentPage === "progress") {
-  return <Progress onNavigate={setCurrentPage} />;
+  return <Progress user={user} onNavigate={setCurrentPage} />;
 }
     return (
       <Dashboard

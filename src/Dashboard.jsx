@@ -15,6 +15,12 @@ import {
 } from "lucide-react";
 
 import { supabase } from "./lib/supabase";
+import {
+  getLocalWorkouts,
+  saveLocalWorkouts,
+  saveDashboardEntries,
+  getDashboardEntries,
+} from "./lib/offlineStorage";
 import "./App.css";
 
 function Dashboard({ onLogout, onNavigate }) {
@@ -24,15 +30,63 @@ function Dashboard({ onLogout, onNavigate }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    async function fetchDashboardData() {
-      setLoading(true);
-      setError("");
+  
+useEffect(() => {
+  async function fetchDashboardData() {
+    setLoading(true);
+    setError("");
 
+    try {
+      // Identify the currently logged-in user
+      const {
+  data: { session },
+  error: authError,
+} = await supabase.auth.getSession();
+
+const user = session?.user;
+
+if (authError || !user) {
+  setError("Unable to identify your account.");
+  setLoading(false);
+  return;
+}
+
+      if (authError || !user) {
+        setError("Unable to identify your account.");
+        setLoading(false);
+        return;
+      }
+
+      // Load cached data first
+      const [localWorkouts, localEntries] = await Promise.all([
+        getLocalWorkouts(user.id),
+        getDashboardEntries(user.id),
+      ]);
+      console.log("Dashboard user ID:", user.id);
+console.log("Local workouts:", localWorkouts);
+
+      setWorkouts(localWorkouts);
+
+      const localSets = localEntries.reduce(
+        (total, entry) => total + Number(entry.sets || 0),
+        0
+      );
+
+      setTotalSets(localSets);
+
+      // If offline, use the cached information
+      if (!navigator.onLine) {
+        setError("Offline mode: showing saved dashboard data.");
+        setLoading(false);
+        return;
+      }
+
+      // Retrieve fresh data from Supabase
       const [workoutResult, entryResult] = await Promise.all([
         supabase
           .from("workouts")
-          .select("id, name, workout_date, duration_minutes")
+          .select("id, name, workout_date, duration_minutes, user_id")
+          .eq("user_id", user.id)
           .order("workout_date", { ascending: false }),
 
         supabase
@@ -40,31 +94,42 @@ function Dashboard({ onLogout, onNavigate }) {
           .select("workout_id, sets"),
       ]);
 
-      if (workoutResult.error) {
-        setError("Could not load workouts: " + workoutResult.error.message);
+      if (workoutResult.error || entryResult.error) {
+        setError("Connection unavailable. Showing saved dashboard data.");
         setLoading(false);
         return;
       }
 
-      if (entryResult.error) {
-        setError("Could not load workout entries: " + entryResult.error.message);
-        setLoading(false);
-        return;
-      }
+      const freshWorkouts = workoutResult.data || [];
+      const freshEntries = entryResult.data || [];
+      console.log("Supabase workout result:", workoutResult);
+console.log("Supabase workout data:", freshWorkouts);
+console.log("Supabase workout error:", workoutResult.error);
 
-      setWorkouts(workoutResult.data || []);
+      // Update local storage with fresh information
+      await saveLocalWorkouts(freshWorkouts);
+      await saveDashboardEntries(user.id, freshEntries);
 
-      const sets = (entryResult.data || []).reduce(
+      // Update the Dashboard
+      setWorkouts(freshWorkouts);
+
+      const freshSets = freshEntries.reduce(
         (total, entry) => total + Number(entry.sets || 0),
         0
       );
 
-      setTotalSets(sets);
+      setTotalSets(freshSets);
+    } catch (error) {
+      console.error("Dashboard loading failed:", error);
+      setError("Unable to load dashboard data. Showing saved information.");
+    } finally {
       setLoading(false);
     }
+  }
 
-    fetchDashboardData();
-  }, []);
+  fetchDashboardData();
+}, []);
+
 
   function getLocalDate(dateString) {
     const [year, month, day] = dateString.split("-").map(Number);

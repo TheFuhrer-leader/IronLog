@@ -1,6 +1,14 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
+import {
+  getLocalWorkouts,
+  saveLocalWorkout,
+  saveLocalWorkouts,
+  deleteLocalWorkout,
+  queueChange,
+  syncPendingChanges,
+} from "../lib/offlineStorage";
 import "./Workouts.css";
 
 function Workouts({ user, onNavigate }) {
@@ -16,23 +24,77 @@ function Workouts({ user, onNavigate }) {
   const [message, setMessage] = useState("");
   const [editingId, setEditingId] = useState(null);
 
-  async function fetchWorkouts() {
+  
+async function fetchWorkouts() {
+  if (!user?.id) return;
+
+  // Load cached workouts immediately.
+  try {
+    const localWorkouts = await getLocalWorkouts(user.id);
+    setWorkouts(localWorkouts);
+  } catch (error) {
+    console.error("Local workout loading failed:", error);
+  }
+
+  
+  if (!navigator.onLine) {
+    setMessage("Offline mode: showing saved workouts.");
+    return;
+  }
+
+  
+  try {
     const { data, error } = await supabase
       .from("workouts")
       .select("*")
+      .eq("user_id", user.id)
       .order("workout_date", { ascending: false });
 
     if (error) {
-      setMessage("Error loading workouts: " + error.message);
+      setMessage("Showing saved workouts. Sync failed: " + error.message);
       return;
     }
 
+    await saveLocalWorkouts(data || []);
     setWorkouts(data || []);
+    setMessage("");
+  } catch (error) {
+    setMessage("Showing saved workouts. Connection unavailable.");
+    console.error("Workout synchronization failed:", error);
+  }
+}
+
+
+ useEffect(() => {
+  if (!user?.id) return;
+
+  async function syncAndRefresh() {
+    if (navigator.onLine) {
+      try {
+        const result = await syncPendingChanges(user.id);
+
+        if (!result.success) {
+          setMessage("Sync failed: " + result.error);
+        }
+      } catch (error) {
+        console.error("Automatic sync failed:", error);
+        setMessage("Unable to synchronize pending workouts.");
+      }
+    }
+
+    await fetchWorkouts();
   }
 
-  useEffect(() => {
-    fetchWorkouts();
-  }, []);
+  // Sync when the page loads
+  syncAndRefresh();
+
+  // Sync again when the internet connection returns
+  window.addEventListener("online", syncAndRefresh);
+
+  return () => {
+    window.removeEventListener("online", syncAndRefresh);
+  };
+}, [user?.id]);
   function validateWorkout() {
   if (!name.trim()) {
     setMessage("Please enter a workout name.");
@@ -71,7 +133,8 @@ function Workouts({ user, onNavigate }) {
     });
   }
 
-  async function handleUpdate(event) {
+  
+async function handleUpdate(event) {
   event.preventDefault();
   setMessage("");
 
@@ -80,36 +143,81 @@ function Workouts({ user, onNavigate }) {
   }
 
   setLoading(true);
-    setMessage("");
 
-    const { error } = await supabase
-      .from("workouts")
-      .update({
-        name,
-        workout_date: workoutDate,
-        muscle_group: muscleGroup,
-        duration_minutes: Number(duration),
-        notes,
-      })
-      .eq("id", editingId);
+  const updatedWorkout = {
+    id: editingId,
+    user_id: user.id,
+    name,
+    workout_date: workoutDate,
+    muscle_group: muscleGroup,
+    duration_minutes: Number(duration),
+    notes,
+  };
 
-    setLoading(false);
+  try {
+    if (!navigator.onLine) {
+      // Save the updated workout locally
+      await saveLocalWorkout(updatedWorkout);
 
-    if (error) {
-      setMessage("Error updating workout: " + error.message);
-      return;
+      // Queue the update for later synchronization
+      await queueChange({
+        userId: user.id,
+        operation: "update",
+        workout: updatedWorkout,
+      });
+
+      // Update the screen immediately
+      setWorkouts((previous) =>
+        previous.map((workout) =>
+          workout.id === editingId ? updatedWorkout : workout
+        )
+      );
+
+      setMessage(
+        "Workout updated offline. Changes will sync when you're online."
+      );
+    } else {
+      // Update the workout in Supabase
+      const { error } = await supabase
+        .from("workouts")
+        .update({
+          name,
+          workout_date: workoutDate,
+          muscle_group: muscleGroup,
+          duration_minutes: Number(duration),
+          notes,
+        })
+        .eq("id", editingId)
+        .eq("user_id", user.id);
+
+      if (error) {
+        setMessage("Error updating workout: " + error.message);
+        return;
+      }
+
+      // Save the updated copy locally
+      await saveLocalWorkout(updatedWorkout);
+
+      setMessage("Workout updated successfully!");
+
+      await fetchWorkouts();
     }
 
-    setMessage("Workout updated successfully!");
+    // Reset the form
     setEditingId(null);
-
     setName("");
     setDuration("");
     setNotes("");
-
-    await fetchWorkouts();
+  } catch (error) {
+    console.error("Workout update failed:", error);
+    setMessage("Unable to update workout: " + error.message);
+  } finally {
+    setLoading(false);
   }
-  async function handleDelete(workoutId) {
+}
+
+  
+async function handleDelete(workoutId) {
   const confirmed = window.confirm(
     "Are you sure you want to delete this workout?"
   );
@@ -118,58 +226,119 @@ function Workouts({ user, onNavigate }) {
     return;
   }
 
-  const { error } = await supabase
-    .from("workouts")
-    .delete()
-    .eq("id", workoutId);
+  try {
+    if (!navigator.onLine) {
+      // Delete the workout from local storage
+      await deleteLocalWorkout(workoutId);
 
-  if (error) {
-    setMessage("Error deleting workout: " + error.message);
-    return;
+      // Queue the deletion for later synchronization
+      await queueChange({
+        userId: user.id,
+        operation: "delete",
+        workoutId,
+      });
+
+      // Remove it from the screen
+      setWorkouts((previous) =>
+        previous.filter((workout) => workout.id !== workoutId)
+      );
+
+      setMessage(
+        "Workout deleted offline. The deletion will sync when you're online."
+      );
+    } else {
+      // Delete from Supabase
+      const { error } = await supabase
+        .from("workouts")
+        .delete()
+        .eq("id", workoutId)
+        .eq("user_id", user.id);
+
+      if (error) {
+        setMessage("Error deleting workout: " + error.message);
+        return;
+      }
+
+      // Delete the local copy
+      await deleteLocalWorkout(workoutId);
+
+      setMessage("Workout deleted successfully!");
+
+      await fetchWorkouts();
+    }
+  } catch (error) {
+    console.error("Workout deletion failed:", error);
+    setMessage("Unable to delete workout: " + error.message);
   }
-
-  setMessage("Workout deleted successfully!");
-
-  await fetchWorkouts();
 }
+
 
   async function handleSubmit(event) {
   event.preventDefault();
   setMessage("");
 
-  if (!validateWorkout()) {
-    return;
-  }
+  if (!validateWorkout()) return;
 
   setLoading(true);
-    setMessage("");
 
-    const { error } = await supabase.from("workouts").insert([
-      {
-        user_id: user.id,
-        name,
-        workout_date: workoutDate,
-        muscle_group: muscleGroup,
-        duration_minutes: Number(duration),
-        notes,
-      },
-    ]);
+  const newWorkout = {
+    id: crypto.randomUUID(),
+    user_id: user.id,
+    name,
+    workout_date: workoutDate,
+    muscle_group: muscleGroup,
+    duration_minutes: Number(duration),
+    notes,
+  };
 
-    setLoading(false);
+  try {
+    if (!navigator.onLine) {
+      // Save workout locally when offline
+      await saveLocalWorkout(newWorkout);
 
-    if (error) {
-      setMessage("Error saving workout: " + error.message);
-      return;
+      // Add it to the sync queue
+      await queueChange({
+        userId: user.id,
+        operation: "insert",
+        workout: newWorkout,
+      });
+
+      // Update the screen immediately
+      setWorkouts((previous) => [newWorkout, ...previous]);
+
+      setMessage(
+        "Workout saved offline. It will sync when you're online."
+      );
+    } else {
+      // Save workout to Supabase when online
+      const { error } = await supabase
+        .from("workouts")
+        .insert([newWorkout]);
+
+      if (error) {
+        setMessage("Error saving workout: " + error.message);
+        return;
+      }
+
+      // Save a local copy
+      await saveLocalWorkout(newWorkout);
+
+      setMessage("Workout saved successfully!");
+
+      await fetchWorkouts();
     }
 
-    setMessage("Workout saved successfully!");
-
-    await fetchWorkouts();
-
+    // Clear the form
     setName("");
     setDuration("");
     setNotes("");
+  } catch (error) {
+    console.error("Workout saving failed:", error);
+    setMessage("Unable to save workout: " + error.message);
+  } finally {
+    setLoading(false);
   }
+}
 
   return (
     <main className="workouts-page">

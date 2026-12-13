@@ -1,4 +1,4 @@
-
+import { getWeeklyWorkoutCounts } from "../lib/progressUtils";
 import { useEffect, useState } from "react";
 import {
   ResponsiveContainer,
@@ -13,7 +13,7 @@ import {
 import { supabase } from "../lib/supabase";
 import "./Progress.css";
 
-function Progress({ onNavigate }) {
+function Progress({ user, onNavigate }) {
   const [chartData, setChartData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -24,9 +24,10 @@ function Progress({ onNavigate }) {
       setError("");
 
       const { data, error } = await supabase
-        .from("workouts")
-        .select("workout_date")
-        .order("workout_date", { ascending: true });
+  .from("workouts")
+  .select("workout_date")
+  .eq("user_id", user.id)
+  .order("workout_date", { ascending: true });
 
       if (error) {
         setError("Could not load progress: " + error.message);
@@ -34,38 +35,7 @@ function Progress({ onNavigate }) {
         return;
       }
 
-      const today = new Date();
-
-const monday = new Date(today);
-monday.setHours(0, 0, 0, 0);
-monday.setDate(today.getDate() - ((today.getDay() + 6) % 7));
-
-const lastSevenDays = [];
-
-for (let i = 0; i < 7; i++) {
-  const date = new Date(monday);
-  date.setDate(monday.getDate() + i);
-
-        const dateKey = [
-          date.getFullYear(),
-          String(date.getMonth() + 1).padStart(2, "0"),
-          String(date.getDate()).padStart(2, "0"),
-        ].join("-");
-
-        const count = (data || []).filter(
-  (workout) =>
-    String(workout.workout_date).slice(0, 10) === dateKey
-).length;
-
-        lastSevenDays.push({
-          day: date.toLocaleDateString("en-US", {
-            weekday: "short",
-          }),
-          sessions: count,
-        });
-      }
-
-      setChartData(lastSevenDays);
+      setChartData(getWeeklyWorkoutCounts(data || []));
       setLoading(false);
     }
 

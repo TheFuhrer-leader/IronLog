@@ -1,6 +1,17 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
+import {
+  getLocalWorkouts,
+  getLocalExercises,
+  saveLocalExercises,
+  saveLocalWorkoutEntries,
+  getLocalWorkoutEntries,
+  saveLocalWorkoutEntry,
+  deleteLocalWorkoutEntry,
+  queueChange,
+  syncPendingChanges,
+} from "../lib/offlineStorage";
 import "./WorkoutDetails.css";
 
 function WorkoutDetails({ user, onNavigate }) {
@@ -19,120 +30,255 @@ function WorkoutDetails({ user, onNavigate }) {
   const [message, setMessage] = useState("");
 
   async function fetchData() {
-    const [workoutResult, exerciseResult, entryResult] =
-      await Promise.all([
-        supabase
-          .from("workouts")
-          .select("id, name, workout_date")
-          .order("workout_date", { ascending: false }),
+  try {
+    // Load saved data from IndexedDB first
+    const [
+      localWorkouts,
+      localExercises,
+      localEntries,
+    ] = await Promise.all([
+      getLocalWorkouts(user.id),
+      getLocalExercises(),
+      getLocalWorkoutEntries(),
+    ]);
 
-        supabase
-          .from("exercises")
-          .select("id, name, muscle_group")
-          .order("name"),
+    setWorkouts(localWorkouts);
+    setExercises(localExercises);
+    setEntries(localEntries);
 
-        supabase
-          .from("workout_entries")
-          .select(`
-            id,
-            workout_id,
-            exercise_id,
-            sets,
-            reps,
-            weight,
-            notes,
-            workouts(name),
-            exercises(name)
-          `)
-          .order("created_at", { ascending: false }),
-      ]);
-
-    if (workoutResult.error) {
-      setMessage("Error loading workouts: " + workoutResult.error.message);
+    // If offline, use the saved information
+    if (!navigator.onLine) {
+      setMessage("Offline mode: showing saved workout details.");
       return;
     }
 
-    if (exerciseResult.error) {
-      setMessage("Error loading exercises: " + exerciseResult.error.message);
+    // Retrieve fresh data from Supabase
+    const [
+      workoutResult,
+      exerciseResult,
+      entryResult,
+    ] = await Promise.all([
+      supabase
+        .from("workouts")
+        .select("id, name, workout_date")
+        .eq("user_id", user.id)
+        .order("workout_date", { ascending: false }),
+
+      supabase
+        .from("exercises")
+        .select("id, name, muscle_group")
+        .order("name"),
+
+      supabase
+        .from("workout_entries")
+        .select(`
+          id,
+          workout_id,
+          exercise_id,
+          sets,
+          reps,
+          weight,
+          notes,
+          workouts(name),
+          exercises(name)
+        `)
+        .order("created_at", { ascending: false }),
+    ]);
+
+    if (workoutResult.error || exerciseResult.error || entryResult.error) {
+      setMessage("Connection unavailable. Showing saved workout details.");
       return;
     }
 
-    if (entryResult.error) {
-      setMessage("Error loading entries: " + entryResult.error.message);
-      return;
-    }
+    const freshWorkouts = workoutResult.data || [];
+    const freshExercises = exerciseResult.data || [];
+    const freshEntries = entryResult.data || [];
 
-    setWorkouts(workoutResult.data || []);
-    setExercises(exerciseResult.data || []);
-    setEntries(entryResult.data || []);
-  }
+    // Update IndexedDB with fresh information
+    await Promise.all([
+      saveLocalExercises(freshExercises),
+      saveLocalWorkoutEntries(freshEntries),
+    ]);
 
-  useEffect(() => {
-    fetchData();
-  }, []);
-
-  async function handleSubmit(event) {
-    event.preventDefault();
-
-    if (!workoutId || !exerciseId) {
-      setMessage("Please select a workout and exercise.");
-      return;
-    }
-
-    setLoading(true);
+    setWorkouts(freshWorkouts);
+    setExercises(freshExercises);
+    setEntries(freshEntries);
     setMessage("");
 
-    const { error } = await supabase
-      .from("workout_entries")
-      .insert([
-        {
-          workout_id: workoutId,
-          exercise_id: exerciseId,
-          sets: Number(sets),
-          reps: Number(reps),
-          weight: Number(weight || 0),
-          notes,
-        },
-      ]);
+  } catch (error) {
+    console.error("Workout details loading failed:", error);
+    setMessage("Unable to load workout details. Showing saved information.");
+  }
+}
 
-    setLoading(false);
+  useEffect(() => {
+  if (!user?.id) return;
 
-    if (error) {
-      setMessage("Error saving exercise: " + error.message);
-      return;
+  async function syncAndRefresh() {
+    if (navigator.onLine) {
+      try {
+        const result = await syncPendingChanges(user.id);
+
+        if (!result.success) {
+          setMessage("Sync failed: " + result.error);
+        }
+      } catch (error) {
+        console.error("Automatic sync failed:", error);
+        setMessage("Unable to synchronize workout entries.");
+      }
     }
 
-    setMessage("Exercise added to workout successfully!");
+    await fetchData();
+  }
 
+  // Load data and synchronize when the page opens.
+  syncAndRefresh();
+
+  // Synchronize automatically when internet returns.
+  window.addEventListener("online", syncAndRefresh);
+
+  return () => {
+    window.removeEventListener("online", syncAndRefresh);
+  };
+}, [user?.id]);
+
+  async function handleSubmit(event) {
+  event.preventDefault();
+
+  if (!workoutId || !exerciseId) {
+    setMessage("Please select a workout and exercise.");
+    return;
+  }
+
+  setLoading(true);
+  setMessage("");
+
+  const selectedWorkout = workouts.find(
+    (workout) => workout.id === workoutId
+  );
+
+  const selectedExercise = exercises.find(
+    (exercise) => exercise.id === exerciseId
+  );
+
+  const newEntry = {
+    id: crypto.randomUUID(),
+    workout_id: workoutId,
+    exercise_id: exerciseId,
+    sets: Number(sets),
+    reps: Number(reps),
+    weight: Number(weight || 0),
+    notes,
+  };
+
+  // Include relationship names for local display.
+  const localEntry = {
+    ...newEntry,
+    workouts: { name: selectedWorkout?.name || "Unknown workout" },
+    exercises: { name: selectedExercise?.name || "Unknown exercise" },
+  };
+
+  try {
+    if (!navigator.onLine) {
+      // Save the entry locally.
+      await saveLocalWorkoutEntry(localEntry);
+
+      // Queue it for later synchronization.
+      await queueChange({
+        userId: user.id,
+        entity: "workoutEntry",
+        operation: "insert",
+        entry: newEntry,
+      });
+
+      setEntries((previous) => [localEntry, ...previous]);
+
+      setMessage(
+        "Exercise saved offline. It will sync when you're online."
+      );
+    } else {
+      // Save the entry to Supabase.
+      const { error } = await supabase
+        .from("workout_entries")
+        .insert([newEntry]);
+
+      if (error) {
+        setMessage("Error saving exercise: " + error.message);
+        return;
+      }
+
+      await saveLocalWorkoutEntry(localEntry);
+
+      setMessage("Exercise added to workout successfully!");
+
+      await fetchData();
+    }
+
+    // Reset the form.
     setExerciseId("");
     setSets("3");
     setReps("10");
     setWeight("");
     setNotes("");
-
-    await fetchData();
+  } catch (error) {
+    console.error("Exercise saving failed:", error);
+    setMessage("Unable to save exercise: " + error.message);
+  } finally {
+    setLoading(false);
   }
+}
 
   async function handleDelete(entryId) {
-    const confirmed = window.confirm(
-      "Remove this exercise from the workout?"
-    );
+  const confirmed = window.confirm(
+    "Remove this exercise from the workout?"
+  );
 
-    if (!confirmed) return;
+  if (!confirmed) return;
 
-    const { error } = await supabase
-      .from("workout_entries")
-      .delete()
-      .eq("id", entryId);
+  try {
+    if (!navigator.onLine) {
+      // Remove the entry locally.
+      await deleteLocalWorkoutEntry(entryId);
 
-    if (error) {
-      setMessage("Error removing exercise: " + error.message);
-      return;
+      // Queue the deletion for later synchronization.
+      await queueChange({
+        userId: user.id,
+        entity: "workoutEntry",
+        operation: "delete",
+        entryId,
+      });
+
+      setEntries((previous) =>
+        previous.filter((entry) => entry.id !== entryId)
+      );
+
+      setMessage(
+        "Exercise removed offline. The deletion will sync when you're online."
+      );
+    } else {
+      // Remove the entry from Supabase.
+      const { error } = await supabase
+        .from("workout_entries")
+        .delete()
+        .eq("id", entryId);
+
+      if (error) {
+        setMessage("Error removing exercise: " + error.message);
+        return;
+      }
+
+      // Remove the local copy.
+      await deleteLocalWorkoutEntry(entryId);
+
+      setMessage("Exercise removed successfully!");
+
+      await fetchData();
     }
-
-    setMessage("Exercise removed successfully!");
-    await fetchData();
+  } catch (error) {
+    console.error("Exercise deletion failed:", error);
+    setMessage("Unable to remove exercise: " + error.message);
   }
+}
 
   return (
     <main className="details-page">
